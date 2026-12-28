@@ -126,7 +126,9 @@ if (isset($_POST['register'])) {
                     PASSWORD_DEFAULT
                 );
 
-                $user_type = "staff";
+                // Public registration is only enabled before an admin exists.
+                // Make that first account the administrator for the project.
+                $user_type = "admin";
                 $status = "active";
 
                 $insertQuery = mysqli_prepare(

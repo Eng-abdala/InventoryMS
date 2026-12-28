@@ -49,21 +49,21 @@ if (isset($_POST['login'])) {
                 // Remember username using cookie
                 if (isset($_POST['remember'])) {
 
-                    setcookie(
-                        'remember_username',
-                        $username,
-                        time() + (30 * 24 * 60 * 60),
-                        '/'
-                    );
+                    setcookie('remember_username', $username, [
+                        'expires' => time() + (30 * 24 * 60 * 60),
+                        'path' => '/',
+                        'httponly' => true,
+                        'samesite' => 'Lax'
+                    ]);
 
                 } else {
 
-                    setcookie(
-                        'remember_username',
-                        '',
-                        time() - 3600,
-                        '/'
-                    );
+                    setcookie('remember_username', '', [
+                        'expires' => time() - 3600,
+                        'path' => '/',
+                        'httponly' => true,
+                        'samesite' => 'Lax'
+                    ]);
 
                 }
 

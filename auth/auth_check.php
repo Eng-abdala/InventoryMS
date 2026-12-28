@@ -16,7 +16,7 @@ if (time() - $_SESSION['last_activity'] > 300) {
     session_unset();
     session_destroy();
 
-    header("Location: /InventorySystem/auth/login.php?expired=1");
+    header("Location: /InventoryMS/auth/login.php?expired=1");
     exit();
 }
 

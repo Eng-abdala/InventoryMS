@@ -1,0 +1,30 @@
+<?php
+include '../includes/auth_check.php';
+include '../config/db.php';
+if (($_SESSION['user_type'] ?? '') !== 'admin') { http_response_code(403); exit('Access denied. Administrators only.'); }
+$id = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT); $editing = $id > 0; $error = '';
+$user = ['first_name'=>'','last_name'=>'','gender'=>'','username'=>'','email'=>'','phone'=>'','user_type'=>'staff','status'=>'active'];
+if ($editing) { $q=mysqli_prepare($conn,"SELECT * FROM users WHERE id=?");mysqli_stmt_bind_param($q,'i',$id);mysqli_stmt_execute($q);$found=mysqli_fetch_assoc(mysqli_stmt_get_result($q));if(!$found){header('Location: users.php');exit;}$user=array_merge($user,$found); }
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+    foreach (['first_name','last_name','gender','username','email','phone','user_type','status'] as $field) $user[$field]=trim($_POST[$field]??'');
+    $password=$_POST['password']??'';$confirm=$_POST['confirm_password']??'';
+    if ($user['first_name']===''||$user['last_name']===''||$user['username']==='') $error='First name, last name, and username are required.';
+    elseif (strlen($user['first_name'])>50||strlen($user['last_name'])>50||strlen($user['username'])>50) $error='Names and username must be 50 characters or fewer.';
+    elseif ($user['email']!==''&&!filter_var($user['email'],FILTER_VALIDATE_EMAIL)) $error='Enter a valid email address.';
+    elseif (!$editing&&strlen($password)<6) $error='Password must be at least 6 characters.';
+    elseif ($password!==''&&($password!==$confirm||strlen($password)<6)) $error='Passwords must match and have at least 6 characters.';
+    else {
+        $q=mysqli_prepare($conn,"SELECT id FROM users WHERE username=? AND id<>?");$checkId=$editing?$id:0;mysqli_stmt_bind_param($q,'si',$user['username'],$checkId);mysqli_stmt_execute($q);
+        if(mysqli_num_rows(mysqli_stmt_get_result($q)))$error='That username is already in use.';
+        else {
+            $role=in_array($user['user_type'],['admin','staff'],true)?$user['user_type']:'staff';$status=in_array($user['status'],['active','inactive'],true)?$user['status']:'active';
+            if($editing){if($id===(int)$_SESSION['user_id']){$role='admin';$status='active';}$q=mysqli_prepare($conn,"UPDATE users SET first_name=?,last_name=?,gender=?,username=?,email=?,phone=?,user_type=?,status=? WHERE id=?");mysqli_stmt_bind_param($q,'ssssssssi',$user['first_name'],$user['last_name'],$user['gender'],$user['username'],$user['email'],$user['phone'],$role,$status,$id);$ok=mysqli_stmt_execute($q);}
+            else {$hash=password_hash($password,PASSWORD_DEFAULT);$q=mysqli_prepare($conn,"INSERT INTO users(first_name,last_name,gender,username,password,phone,email,user_type,status) VALUES(?,?,?,?,?,?,?,?,?)");mysqli_stmt_bind_param($q,'sssssssss',$user['first_name'],$user['last_name'],$user['gender'],$user['username'],$hash,$user['phone'],$user['email'],$role,$status);$ok=mysqli_stmt_execute($q);}
+            if($ok){header('Location: users.php');exit;}$error='Could not save user. Check the details and try again.';
+        }
+    }
+}
+?>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=$editing?'Edit':'Add'?> user</title><script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script></head><body>
+<?php $pageTitle=$editing?'Edit user':'Add user';$pageSubtitle='Administrator account management';include '../includes/sidebar.php'; ?>
+<main class="mx-auto max-w-2xl"><section class="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"><h1 class="mb-1 text-2xl font-bold text-slate-900"><?=$editing?'Edit':'Add'?> user</h1><p class="mb-6 text-sm text-slate-500">User details and access.</p><?php if($error){?><p class="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700"><?=htmlspecialchars($error)?></p><?php }?><form method="post" class="space-y-4"><div class="grid gap-4 sm:grid-cols-2"><?php foreach(['first_name'=>'First name','last_name'=>'Last name','username'=>'Username','email'=>'Email','phone'=>'Phone'] as $field=>$label){?><label class="block text-sm font-medium text-slate-700"><?=$label?><input class="mt-1 w-full border p-3" type="<?=$field==='email'?'email':'text'?>" name="<?=$field?>" maxlength="<?=$field==='email'?100:50?>" value="<?=htmlspecialchars($user[$field]??'')?>" <?=$field!=='phone'?'required':''?>></label><?php }?><label class="block text-sm font-medium text-slate-700">Gender<select class="mt-1 w-full border p-3" name="gender"><option value="">Choose</option><?php foreach(['female','male','other'] as $g){?><option value="<?=$g?>" <?=$user['gender']===$g?'selected':''?>><?=ucfirst($g)?></option><?php }?></select></label><label class="block text-sm font-medium text-slate-700">Role<select class="mt-1 w-full border p-3" name="user_type"><option value="staff" <?=$user['user_type']==='staff'?'selected':''?>>Staff</option><option value="admin" <?=$user['user_type']==='admin'?'selected':''?>>Admin</option></select></label><label class="block text-sm font-medium text-slate-700">Status<select class="mt-1 w-full border p-3" name="status"><option value="active" <?=$user['status']==='active'?'selected':''?>>Active</option><option value="inactive" <?=$user['status']==='inactive'?'selected':''?>>Inactive</option></select></label></div><div class="grid gap-4 sm:grid-cols-2"><label class="block text-sm font-medium text-slate-700">Password <?=$editing?'<span class="font-normal text-slate-400">(leave blank to keep current)</span>':''?><input class="mt-1 w-full border p-3" type="password" name="password" <?=$editing?'':'required minlength="6"'?>></label><label class="block text-sm font-medium text-slate-700">Confirm password<input class="mt-1 w-full border p-3" type="password" name="confirm_password" <?=$editing?'':'required minlength="6"'?>></label></div><div class="flex gap-3"><button class="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white">Save user</button><a href="users.php" class="rounded-xl bg-slate-100 px-5 py-3 font-semibold text-slate-700">Cancel</a></div></form></section></main></body></html>

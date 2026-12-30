@@ -1,5 +1,8 @@
-ID: C1230346
+Group Two Project: 
+Inventory Management System
 
-Name: Abdullahi Salad
 
-Class: CA231
+Group Two   Members:
+Abdullahi Salad Mohamed
+Ahmed Abshir Hussein
+Salma Ahmed Mohamed

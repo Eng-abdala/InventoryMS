@@ -8,7 +8,7 @@ $productData = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total 
 // Get total products
 $amountQuery = mysqli_query($conn, "SELECT COALESCE(SUM(total_amount),0) AS revenue, COALESCE(SUM(amount_paid),0) AS received, COALESCE(SUM(balance_due),0) AS due FROM sales");
 $amountData = mysqli_fetch_assoc($amountQuery);
-$profitQuery = mysqli_query($conn, "SELECT COALESCE(SUM((unit_price - unit_cost) * quantity),0) AS total FROM sale_details");
+$profitQuery = mysqli_query($conn, "SELECT COALESCE(SUM(subtotal - unit_cost * quantity),0) AS total FROM sale_details");
 $profitData = mysqli_fetch_assoc($profitQuery);
 
 $lowStockQuery = mysqli_query($conn, "SELECT COUNT(*) AS total FROM products WHERE quantity <= 5");
@@ -22,7 +22,7 @@ $recentQuery = mysqli_query($conn, "
     ORDER BY products.id DESC
     LIMIT 5
 ");
-$trendQuery = mysqli_query($conn, "SELECT DATE(s.sale_date) AS sale_day, SUM(s.total_amount) AS revenue, COALESCE(SUM((d.unit_price-d.unit_cost)*d.quantity),0) AS profit FROM sales s LEFT JOIN sale_details d ON d.sale_id=s.id WHERE DATE(s.sale_date)>=DATE_SUB(CURDATE(),INTERVAL 6 DAY) GROUP BY DATE(s.sale_date) ORDER BY sale_day");
+$trendQuery = mysqli_query($conn, "SELECT DATE(s.sale_date) AS sale_day, SUM(s.total_amount) AS revenue, COALESCE(SUM(d.subtotal-d.unit_cost*d.quantity),0) AS profit FROM sales s LEFT JOIN sale_details d ON d.sale_id=s.id WHERE DATE(s.sale_date)>=DATE_SUB(CURDATE(),INTERVAL 6 DAY) GROUP BY DATE(s.sale_date) ORDER BY sale_day");
 $trendMap = [];
 while ($trend = mysqli_fetch_assoc($trendQuery)) $trendMap[$trend['sale_day']] = $trend;
 $trendLabels = $revenueValues = $profitValues = [];

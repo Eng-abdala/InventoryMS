@@ -10,8 +10,12 @@ if (isset($_POST['save'])) {
     $category_name = trim($_POST['category_name']);
     $description = trim($_POST['description']);
 
-    if (empty($category_name)) {
+    if ($category_name === '') {
         $message = "Category name is required.";
+    } elseif (strlen($category_name) < 3) {
+        $message = "Category name must be at least 3 characters.";
+    } elseif (strlen($category_name) > 100) {
+        $message = "Category name must be 100 characters or fewer.";
     } else {
 
         $query = mysqli_prepare(
@@ -63,6 +67,8 @@ if (isset($_POST['save'])) {
                     type="text"
                     name="category_name"
                     required
+                    minlength="3"
+                    maxlength="100"
                     class="w-full border rounded-lg p-3"
                     placeholder="e.g. Electronics"
                 >

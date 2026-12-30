@@ -52,3 +52,4 @@ $pageSubtitle = $pageSubtitle ?? 'Inventory management';
         <a href="<?=$url?>" class="whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold <?=$isActive ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'?>"><?=$label?></a>
     <?php endforeach; ?>
 </nav>
+<script id="inventorySpaLoader" src="/InventoryMS/includes/app.js"></script>

@@ -30,8 +30,12 @@ if (isset($_POST['update'])) {
     $category_name = trim($_POST['category_name']);
     $description = trim($_POST['description']);
 
-    if (empty($category_name)) {
+    if ($category_name === '') {
         $message = "Category name is required.";
+    } elseif (strlen($category_name) < 3) {
+        $message = "Category name must be at least 3 characters.";
+    } elseif (strlen($category_name) > 100) {
+        $message = "Category name must be 100 characters or fewer.";
     } else {
 
         $update = mysqli_prepare(
@@ -87,6 +91,8 @@ if (isset($_POST['update'])) {
                 <input
                     type="text"
                     name="category_name"
+                    minlength="3"
+                    maxlength="100"
                     value="<?php echo htmlspecialchars($category['category_name']); ?>"
                     required
                     class="w-full border rounded-lg p-3"

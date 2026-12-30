@@ -8,9 +8,12 @@ if ($editing) { $q=mysqli_prepare($conn,"SELECT * FROM users WHERE id=?");mysqli
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     foreach (['first_name','last_name','gender','username','email','phone','user_type','status'] as $field) $user[$field]=trim($_POST[$field]??'');
     $password=$_POST['password']??'';$confirm=$_POST['confirm_password']??'';
-    if ($user['first_name']===''||$user['last_name']===''||$user['username']==='') $error='First name, last name, and username are required.';
+    if ($user['first_name']===''||$user['last_name']===''||$user['username']===''||$user['phone']===''||$user['email']==='') $error='First name, last name, username, phone, and email are required.';
+    elseif (strlen($user['first_name'])<3||strlen($user['last_name'])<3) $error='First and last names must be at least 3 characters.';
+    elseif (strlen($user['username'])<3) $error='Username must be at least 3 characters.';
     elseif (strlen($user['first_name'])>50||strlen($user['last_name'])>50||strlen($user['username'])>50) $error='Names and username must be 50 characters or fewer.';
-    elseif ($user['email']!==''&&!filter_var($user['email'],FILTER_VALIDATE_EMAIL)) $error='Enter a valid email address.';
+    elseif (strlen($user['phone'])>20||!preg_match('/^[0-9+()\-\s]+$/',$user['phone'])||strlen(preg_replace('/\D/','',$user['phone']))<7) $error='Enter a phone number with at least 7 digits.';
+    elseif (strlen($user['email'])>100||!preg_match('/^[A-Za-z][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/',$user['email'])||!filter_var($user['email'],FILTER_VALIDATE_EMAIL)) $error='Enter a valid email address that starts with a letter.';
     elseif (!$editing&&strlen($password)<6) $error='Password must be at least 6 characters.';
     elseif ($password!==''&&($password!==$confirm||strlen($password)<6)) $error='Passwords must match and have at least 6 characters.';
     else {
